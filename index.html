@@ -1,0 +1,119 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090914">
+<title>AAIYRA AI</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: #090914;
+  color: white;
+  font-family: -apple-system, sans-serif;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.app {
+  width: 100%;
+  max-width: 430px;
+  min-height: 100vh;
+  padding: 35px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+h1 {
+  font-size: 32px;
+  letter-spacing: 7px;
+  margin-top: 30px;
+}
+.subtitle { color: #9999b5; }
+.orb {
+  width: 190px;
+  height: 190px;
+  border-radius: 50%;
+  margin: 75px 0 30px;
+  background: radial-gradient(circle at 35% 30%,
+    #e0c7ff, #8862ff 40%, #25105c 75%);
+  box-shadow: 0 0 55px #8755ff88;
+  animation: pulse 3s infinite alternate;
+}
+@keyframes pulse {
+  from { transform: scale(.96); }
+  to { transform: scale(1.04); }
+}
+.status { color: #b9a5ff; margin: 15px; }
+button {
+  border: 1px solid #7354bc;
+  background: #21183d;
+  color: white;
+  padding: 15px 25px;
+  border-radius: 30px;
+  font-size: 16px;
+  margin: 8px;
+}
+.modes { margin-top: 35px; text-align: center; }
+.active { background: #7550d9; }
+footer {
+  margin-top: auto;
+  color: #77778f;
+  font-size: 12px;
+  padding-top: 30px;
+}
+</style>
+</head>
+<body>
+<main class="app">
+  <h1>AAIYRA</h1>
+  <p class="subtitle">Your Personal AI Companion</p>
+
+  <div class="orb"></div>
+  <div class="status">Your assistant is waiting...</div>
+
+  <button id="start">Start Conversation</button>
+  <button id="stop">End Conversation</button>
+
+  <div class="modes">
+    <p>Choose Personality</p>
+    <button class="active" data-mode="Normal">Normal</button>
+    <button data-mode="Bro">Bro Mode</button>
+    <button data-mode="Warm">Warm Mode</button>
+    <p id="mode">Current mode: Normal</p>
+  </div>
+
+  <footer>AAIYRA AI · Version 1.0</footer>
+</main>
+
+<script>
+let currentMode = "Normal";
+
+document.querySelectorAll("[data-mode]").forEach(btn => {
+  btn.onclick = () => {
+    currentMode = btn.dataset.mode;
+    document.getElementById("mode").textContent =
+      "Current mode: " + currentMode;
+
+    document.querySelectorAll("[data-mode]").forEach(b =>
+      b.classList.remove("active")
+    );
+    btn.classList.add("active");
+  };
+});
+
+document.getElementById("start").onclick = () => {
+  document.querySelector(".status").textContent =
+    "Voice connection coming soon...";
+};
+
+document.getElementById("stop").onclick = () => {
+  document.querySelector(".status").textContent =
+    "Conversation ended.";
+};
+</script>
+</body>
+</html>

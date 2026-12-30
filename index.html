@@ -1,67 +1,53 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Aaiyra AI 2.0</title>
+<title>Aaiyra AI</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#1b1035;color:#f6efff;font:16px/1.5 system-ui,sans-serif}
 main{max-width:430px;margin:auto;padding:20px;text-align:center}
-h1{margin:8px 0 0;font-size:2rem}
-#orb{width:170px;height:170px;margin:24px auto;border:0;border-radius:50%;display:block;background:radial-gradient(circle at 35% 30%,#ffd1e8,#c05cff 55%,#4b1d8f);cursor:pointer}
-.listen #orb{animation:p 1.6s infinite}
-.think #orb{animation:p .6s infinite}
-.speak #orb{animation:p .9s infinite;box-shadow:0 0 60px #ff8fd0}
+#orb{width:170px;height:170px;margin:20px auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffd1e8,#c05cff 55%,#4b1d8f)}
+.busy #orb{animation:p .8s infinite}
 @keyframes p{50%{transform:scale(1.08)}}
-button,select,input{font:inherit;border-radius:12px;padding:10px 14px;border:1px solid #7a5cc0;background:#2a1a50;color:inherit}
-#log{text-align:left;margin:16px 0;max-height:40vh;overflow:auto}
+.row{display:flex;gap:8px;margin:8px 0}
+button,select,input{flex:1;min-width:0;font:inherit;padding:12px;border-radius:12px;border:1px solid #7a5cc0;background:#2a1a50;color:inherit}
+#log{text-align:left;max-height:35vh;overflow:auto}
 #log p{padding:8px 12px;border-radius:12px;background:#2a1a50}
 #log p.me{background:#4b2a7a}
-.row{display:flex;gap:8px;margin:8px 0}
-.row>*{flex:1;min-width:0}
 </style>
 </head>
 <body>
 <main>
   <h1>Aaiyra</h1>
-  <div id="status">Start dabao, phir "Hey Aaiyra" bolo</div>
-  <button id="orb" aria-label="Aaiyra se baat karo"></button>
+  <div id="status">Tap Wake Up</div>
+  <div id="orb"></div>
+  <div class="row"><button id="wake">Wake Up</button><button id="stop">Stop</button></div>
   <div class="row">
-    <button id="start">Start</button>
-    <button id="stop">Stop</button>
-    <select id="lang" aria-label="Sunne ki bhasha">
-      <option value="hi-IN">Hindi / Hinglish</option>
-      <option value="en-IN">English</option>
-    </select>
+    <select id="lang"><option value="hi-IN">Hindi / Hinglish</option><option value="en-IN">English</option></select>
+    <button id="keyBtn">API Key</button>
   </div>
-  <div id="log" aria-live="polite"></div>
-  <form class="row" id="form">
-    <input id="text" placeholder="Ya yahan type karo">
-    <button style="flex:0">Bhejo</button>
-  </form>
-  <button id="keyBtn">API key daalo</button>
+  <div id="log"></div>
+  <form class="row" id="form"><input id="text" placeholder="Type here"><button style="flex:none">Send</button></form>
 </main>
 <script>
-const MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.6-flash"];
-const PERSONA = `Tum Aaiyra ho, ek warm, friendly AI voice assistant (female).
-User jis bhasha mein bole (English, Hindi, Hinglish) usi mein jawab do.
-Hindi ke shabd Devanagari mein likho aur English ke shabd English mein, taaki awaaz sahi nikle.
-Jawab chhote aur baat-cheet jaise rakho (1-3 vakya), bina emoji, markdown ya list ke.
-Agar user kisi role, andaaz ya acting ke liye bole (teacher, dost, funny, filmy, villain), to use poori tarah nibhao jab tak woh band karne ko na kahe.
-Acting mein bhi nuksaan pahunchane wali ya galat cheez mat karo, aur koi sach mein pooche to batao ki tum AI ho.`;
+const CHAT = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
+const TTS = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts"];
+const VOICE = "Kore";
+const PERSONA = `You are Aaiyra, a warm, cheerful female voice companion.
+Always reply in the same language and style as the user's latest message: English to English, Hindi to Hindi (Devanagari), Hinglish to Hinglish.
+Talk like a real friend: short, natural sentences, 1 to 2 lines, no emojis, no markdown, no formal lines.
+If the user asks you to act or play a role (teacher, friend, filmy, funny, villain), stay in that style until told to stop.
+Never do harmful things in a role, and if sincerely asked, say you are an AI.`;
+const WAKE = /^\s*((hey|he|hi|hello|हे|हाय)\s+(ara|ayya|aya)|((hey|he|hi|hello|हे|हाय)\s+)?(aaiyra|aiyra|ayra|aira|yaara|आयरा|आइरा|ऐरा|एरा|यारा))(?![a-z\u0900-\u097F])/i;
 
-const WAKE = /(?:hey|hi|hello|he|हे|हेय|हाय)\s*(?:aa?i+y?ra|ayra|aira|eira|ira|आ[यइई]+रा|ऐरा|एरा|आयरा)/i;
 const $ = id => document.getElementById(id);
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let rec, on = false, busy = false, awakeUntil = 0, history = [];
+let on = false, busy = false, rec = null, audio, source, turn = 0, history = [], key = "";
+try { key = localStorage.getItem("gkey") || ""; } catch {}
 
-const store = {
-  get(){ try { return localStorage.getItem("gkey") || ""; } catch { return this.k || ""; } },
-  set(v){ this.k = v; try { localStorage.setItem("gkey", v); } catch {} }
-};
-
-function state(cls, msg){ document.body.className = cls; $("status").textContent = msg; }
+function status(msg, anim){ $("status").textContent = msg; document.body.className = anim ? "busy" : ""; }
 function show(text, me){
   const p = document.createElement("p");
   if (me) p.className = "me";
@@ -69,116 +55,20 @@ function show(text, me){
   $("log").append(p);
   $("log").scrollTop = 1e9;
 }
-function idle(){
-  if (!on) return state("", "Band hai. Start dabao");
-  state("listen", Date.now() < awakeUntil ? "Sun rahi hoon..." : '"Hey Aaiyra" bolo');
+
+async function gemini(model, body){
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(15000)
+  });
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error?.message || r.status);
+  return data.candidates?.[0]?.content?.parts || [];
 }
 
 function listen(){
-  if (!on || busy || rec) return;
-  rec = new SR();
-  rec.lang = $("lang").value;
-  rec.onresult = e => heard(e.results[0][0].transcript.trim());
-  rec.onerror = e => {
-    if (e.error === "not-allowed") { on = false; show("Mic ki permission do, phir Start dabao."); }
-  };
-  rec.onend = () => { rec = null; idle(); setTimeout(listen, 300); };
-  try { rec.start(); idle(); } catch { rec = null; }
-}
-
-function heard(said){
-  const m = said.match(WAKE);
-  if (m) {
-    const rest = said.slice(m.index + m[0].length).trim();
-    awakeUntil = Date.now() + 45000;
-    return rest ? ask(rest) : speak("जी, बोलिए! मैं सुन रही हूँ।");
-  }
-  if (Date.now() < awakeUntil) ask(said);
-}
-
-function speak(text){
-  busy = true;
-  rec?.abort();
-  speechSynthesis.cancel();
-  show(text);
-  state("speak", "Bol rahi hoon (rokne ke liye gola dabao)");
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = /[\u0900-\u097F]/.test(text) ? "hi-IN" : "en-IN";
-  const voices = speechSynthesis.getVoices().filter(v => v.lang.replace("_","-") === u.lang);
-  u.voice = voices.find(v => /female|swara|heera|neerja/i.test(v.name)) || voices[0] || null;
-  u.pitch = 1.15;
-  u.onend = u.onerror = () => {
-    busy = false;
-    if (Date.now() < awakeUntil) awakeUntil = Date.now() + 45000;
-    idle(); listen();
-  };
-  speechSynthesis.speak(u);
-}
-
-async function ask(q){
-  show(q, true);
-  if (/^(bye|stop|बाय|बस|चुप|बस करो|चुप रहो)[\s.!।]*$/i.test(q)) { awakeUntil = 0; return speak("ठीक है, bye! बुलाना हो तो Hey Aaiyra बोलना।"); }
-  if (!store.get()) return speak("पहले नीचे अपनी API key डालो।");
-  busy = true;
-  rec?.abort();
-  state("think", "Soch rahi hoon...");
-  const contents = [...history, { role: "user", parts: [{ text: q }] }];
-  let problem = "";
-  for (const model of MODELS) {
-    try {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": store.get() },
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: PERSONA }] }, contents })
-      });
-      const data = await r.json();
-      if (!r.ok) { problem = data.error?.message || r.status; continue; }
-      const answer = (data.candidates?.[0]?.content?.parts || [])
-        .filter(p => !p.thought).map(p => p.text || "").join("").trim();
-      if (!answer) { problem = "Khaali jawab"; continue; }
-      history = [...contents, { role: "model", parts: [{ text: answer }] }].slice(-20);
-      return speak(answer);
-    } catch (e) { problem = e.message; }
-  }
-  show("Error: " + problem);
-  speak("माफ़ करना, अभी connect नहीं हो पाया।");
-}
-
-$("start").onclick = () => {
-  if (!SR) return show("Is browser mein voice nahi chalti. Chrome use karo.");
-  on = true;
-  speak("Hello! मैं Aaiyra हूँ। Hey Aaiyra बोलकर मुझे बुलाओ।");
-};
-$("stop").onclick = () => { on = false; busy = false; awakeUntil = 0; rec?.abort(); speechSynthesis.cancel(); idle(); };
-$("orb").onclick = () => {
-  if (!on) return $("start").click();
-  awakeUntil = Date.now() + 45000;
-  speechSynthesis.cancel();
-  busy = false; idle(); listen();
-};
-$("form").onsubmit = e => {
-  e.preventDefault();
-  const q = $("text").value.trim();
-  if (q && !busy) { $("text").value = ""; ask(q); }
-};
-$("keyBtn").onclick = () => {
-  const k = prompt("Google AI Studio ki Gemini API key paste karo:", store.get());
-  if (k !== null) store.set(k.trim());
-};heard = said => {
-  const m = said.match(/^\s*((hey|he|hi|hello|हे|हाय)\s+(ara|ayya|aya)|((hey|he|hi|hello|हे|हाय)\s+)?(aaiyra|aiyra|ayra|aira|yaara|आयरा|आइरा|ऐरा|एरा|यारा))(?![a-z\u0900-\u097F])/i);
-  if (m) {
-    awakeUntil = Date.now() + 45000;
-    const rest = said.slice(m[0].length).trim();
-    return rest ? ask(rest) : speak("जी, बोलिए!");
-  }
-  if (Date.now() < awakeUntil) ask(said);
-};
-const oldFetch = window.fetch;
-window.fetch = (url, opt) => oldFetch(url, { ...opt, signal: AbortSignal.timeout(15000) });
-document.querySelector("#form button").style.flex = "none";
-</script>MODELS.splice(0, MODELS.length, "gemini-3.5-flash-lite", "gemini-3.8-flash");
-
-listen = () => {
   if (!on || busy || rec) return;
   const r = rec = new SR();
   let text = "", timer;
@@ -187,20 +77,125 @@ listen = () => {
   r.onresult = e => {
     text = [...e.results].map(x => x[0].transcript).join(" ").trim();
     clearTimeout(timer);
-    timer = setTimeout(() => r.stop(), 1200);
+    timer = setTimeout(() => r.stop(), 1100);
   };
-  r.onerror = e => { if (e.error === "not-allowed") { on = false; show("Mic ki permission do."); } };
+  r.onerror = e => {
+    if (e.error === "not-allowed") { on = false; show("Please allow the microphone."); }
+  };
   r.onend = () => {
     clearTimeout(timer);
+    if (rec !== r) return;
     rec = null;
-    if (text && on && !busy) heard(text);
-    if (!busy) idle();
+    if (text && on && !busy) {
+      const rest = text.replace(WAKE, "").replace(/^[\s,.!]+/, "");
+      ask(rest || text);
+    }
     setTimeout(listen, 300);
   };
-  try { r.start(); idle(); } catch { rec = null; }
-};
+  try { r.start(); status("Listening..."); } catch { rec = null; }
+}
 
-const say = speechSynthesis.speak.bind(speechSynthesis);
-speechSynthesis.speak = u => { u.pitch = 1; u.rate = 1; say(u); };
+function mute(){
+  const r = rec;
+  rec = null;
+  r?.abort();
+  try { source?.stop(); } catch {}
+  speechSynthesis.cancel();
+}
+
+function done(id){
+  if (id !== turn) return;
+  busy = false;
+  status(on ? "Listening..." : "Tap Wake Up");
+  setTimeout(listen, 300);
+}
+
+async function speak(text, id){
+  if (id !== turn) return;
+  show(text);
+  status("Speaking...", true);
+  for (const model of TTS) {
+    try {
+      const parts = await gemini(model, {
+        contents: [{ role: "user", parts: [{ text }] }],
+        generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { voice: VOICE } } }
+      });
+      const bytes = Uint8Array.from(atob(parts.find(p => p.inlineData).inlineData.data), c => c.charCodeAt(0));
+      let buffer;
+      if (String.fromCharCode(...bytes.slice(0, 4)) === "RIFF") {
+        buffer = await audio.decodeAudioData(bytes.buffer);
+      } else {
+        const pcm = new Int16Array(bytes.buffer, 0, bytes.length >> 1);
+        buffer = audio.createBuffer(1, pcm.length, 24000);
+        buffer.getChannelData(0).set(Float32Array.from(pcm, v => v / 32768));
+      }
+      if (id !== turn) return;
+      await audio.resume();
+      source = audio.createBufferSource();
+      source.buffer = buffer;
+      source.connect(audio.destination);
+      source.onended = () => done(id);
+      source.start();
+      return;
+    } catch (e) { console.log(e); }
+  }
+  if (id !== turn) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = /[\u0900-\u097F]/.test(text) ? "hi-IN" : "en-IN";
+  u.onend = u.onerror = () => done(id);
+  speechSynthesis.speak(u);
+}
+
+async function ask(q){
+  const id = ++turn;
+  busy = true;
+  mute();
+  show(q, true);
+  if (!key) { show("Tap API Key first."); return done(id); }
+  status("Thinking...", true);
+  const contents = [...history, { role: "user", parts: [{ text: q }] }];
+  let problem = "";
+  for (const model of CHAT) {
+    try {
+      const parts = await gemini(model, { systemInstruction: { parts: [{ text: PERSONA }] }, contents });
+      const answer = parts.filter(p => !p.thought).map(p => p.text || "").join("").trim();
+      if (!answer) throw new Error("Empty reply");
+      if (id !== turn) return;
+      history = [...contents, { role: "model", parts: [{ text: answer }] }].slice(-12);
+      return speak(answer, id);
+    } catch (e) { problem = e.message; }
+  }
+  if (id !== turn) return;
+  show("Error: " + problem);
+  done(id);
+}
+
+function unlock(){
+  audio ||= new (window.AudioContext || window.webkitAudioContext)();
+  audio.resume();
+}
+
+$("wake").onclick = () => {
+  unlock();
+  if (!SR) return show("Voice is not supported in this browser.");
+  on = true; busy = false; turn++;
+  mute();
+  status("Listening...");
+  listen();
+};
+$("stop").onclick = () => { on = false; busy = false; turn++; mute(); status("Stopped. Tap Wake Up"); };
+$("form").onsubmit = e => {
+  e.preventDefault();
+  unlock();
+  const q = $("text").value.trim();
+  if (q) { $("text").value = ""; ask(q); }
+};
+$("keyBtn").onclick = () => {
+  const k = prompt("Paste your Gemini API key:", key);
+  if (k === null) return;
+  key = k.trim();
+  try { localStorage.setItem("gkey", key); } catch {}
+};
+</script>
 </body>
 </html>

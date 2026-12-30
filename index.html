@@ -164,7 +164,18 @@ $("form").onsubmit = e => {
 $("keyBtn").onclick = () => {
   const k = prompt("Google AI Studio ki Gemini API key paste karo:", store.get());
   if (k !== null) store.set(k.trim());
+};heard = said => {
+  const m = said.match(/^\s*((hey|he|hi|hello|हे|हाय)\s+(ara|ayya|aya)|((hey|he|hi|hello|हे|हाय)\s+)?(aaiyra|aiyra|ayra|aira|yaara|आयरा|आइरा|ऐरा|एरा|यारा))(?![a-z\u0900-\u097F])/i);
+  if (m) {
+    awakeUntil = Date.now() + 45000;
+    const rest = said.slice(m[0].length).trim();
+    return rest ? ask(rest) : speak("जी, बोलिए!");
+  }
+  if (Date.now() < awakeUntil) ask(said);
 };
+const oldFetch = window.fetch;
+window.fetch = (url, opt) => oldFetch(url, { ...opt, signal: AbortSignal.timeout(15000) });
+document.querySelector("#form button").style.flex = "none";
 </script>
 </body>
 </html>

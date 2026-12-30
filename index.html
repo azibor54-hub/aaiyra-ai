@@ -115,5 +115,183 @@ document.getElementById("stop").onclick = () => {
     "Conversation ended.";
 };
 </script>
+  
+<div id="wake-area" style="margin:20px;text-align:center;">
+  <button id="wakeBtn"
+    style="padding:15px 25px;border-radius:30px;
+    background:#251747;color:white;border:1px solid #9565ff;
+    font-size:17px;">
+    Enable Hey AAIYRA
+  </button>
+  <p id="wakeStatus" style="color:#b99cff;">
+    Wake word is OFF
+  </p>
+</div>
+
+<script>
+(() => {
+  const SpeechRecognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+  const btn = document.getElementById("wakeBtn");
+  const status = document.getElementById("wakeStatus");
+
+  if (!SpeechRecognition) {
+    status.textContent =
+      "Speech recognition is not supported in this browser.";
+    return;
+  }
+
+  const recognition = new SpeechRecognition();
+  recognition.lang = "en-US";
+  recognition.continuous = true;
+  recognition.interimResults = true;
+
+  let active = false;
+  let lastTrigger = 0;
+
+  recognition.onresult = (event) => {
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const words =
+        event.results[i][0].transcript.toLowerCase();
+
+      if (words.includes("hey aaiyra") && Date.now() - lastTrigger > 4000) {
+        lastTrigger = Date.now();
+        speechSynthesis.cancel();
+
+        const reply = new SpeechSynthesisUtterance(
+          "Yes, I'm here. How can I help you?"
+        );
+        reply.lang = "en-US";
+        speechSynthesis.speak(reply);
+        status.textContent = "AAIYRA is responding!";
+      }
+    }
+  };
+
+  recognition.onerror = (event) => {
+    status.textContent = "Microphone: " + event.error;
+  };
+
+  recognition.onend = () => {
+    if (active) {
+      setTimeout(() => {
+        if (active) {
+          try { recognition.start(); } catch (e) {}
+        }
+      }, 500);
+    }
+  };
+
+  btn.onclick = () => {
+    if (!active) {
+      active = true;
+      try {
+        recognition.start();
+        btn.textContent = "Disable Hey AAIYRA";
+        status.textContent = "Listening for Hey AAIYRA...";
+      } catch (e) {
+        active = false;
+        status.textContent = "Please try again.";
+      }
+    } else {
+      active = false;
+      recognition.stop();
+      btn.textContent = "Enable Hey AAIYRA";
+      status.textContent = "Wake word is OFF";
+    }
+  };
+})();
+</script>
+
+<div id="wake-area" style="margin:20px;text-align:center;">
+  <button id="wakeBtn"
+    style="padding:15px 25px;border-radius:30px;
+    background:#251747;color:white;border:1px solid #9565ff;
+    font-size:17px;">
+    Enable Hey AAIYRA
+  </button>
+  <p id="wakeStatus" style="color:#b99cff;">
+    Wake word is OFF
+  </p>
+</div>
+
+<script>
+(() => {
+  const SpeechRecognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+  const btn = document.getElementById("wakeBtn");
+  const status = document.getElementById("wakeStatus");
+
+  if (!SpeechRecognition) {
+    status.textContent =
+      "Speech recognition is not supported in this browser.";
+    return;
+  }
+
+  const recognition = new SpeechRecognition();
+  recognition.lang = "en-US";
+  recognition.continuous = true;
+  recognition.interimResults = true;
+
+  let active = false;
+  let lastTrigger = 0;
+
+  recognition.onresult = (event) => {
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const words =
+        event.results[i][0].transcript.toLowerCase();
+
+      if (words.includes("hey aaiyra") && Date.now() - lastTrigger > 4000) {
+        lastTrigger = Date.now();
+        speechSynthesis.cancel();
+
+        const reply = new SpeechSynthesisUtterance(
+          "Yes, I'm here. How can I help you?"
+        );
+        reply.lang = "en-US";
+        speechSynthesis.speak(reply);
+        status.textContent = "AAIYRA is responding!";
+      }
+    }
+  };
+
+  recognition.onerror = (event) => {
+    status.textContent = "Microphone: " + event.error;
+  };
+
+  recognition.onend = () => {
+    if (active) {
+      setTimeout(() => {
+        if (active) {
+          try { recognition.start(); } catch (e) {}
+        }
+      }, 500);
+    }
+  };
+
+  btn.onclick = () => {
+    if (!active) {
+      active = true;
+      try {
+        recognition.start();
+        btn.textContent = "Disable Hey AAIYRA";
+        status.textContent = "Listening for Hey AAIYRA...";
+      } catch (e) {
+        active = false;
+        status.textContent = "Please try again.";
+      }
+    } else {
+      active = false;
+      recognition.stop();
+      btn.textContent = "Enable Hey AAIYRA";
+      status.textContent = "Wake word is OFF";
+    }
+  };
+})();
+</script>
 </body>
 </html>

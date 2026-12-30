@@ -1,333 +1,170 @@
-
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#090914">
-<title>AAIYRA AI</title>
-  /* AAIYRA MOBILE LAYOUT FIX */
-html, body {
-  width: 100%;
-  min-height: 100%;
-  margin: 0;
-  overflow-x: hidden;
-}
-
-body {
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-}
-
-.app {
-  width: 100%;
-  max-width: 430px;
-  min-height: 100vh;
-  margin: 0 auto;
-  padding: 25px 20px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.orb {
-  width: 190px;
-  height: 190px;
-  flex-shrink: 0;
-  margin: 45px auto 25px;
-}
-
-button {
-  max-width: 100%;
-  white-space: normal;
-}
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aaiyra AI 2.0</title>
 <style>
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  min-height: 100vh;
-  background: #090914;
-  color: white;
-  font-family: -apple-system, sans-serif;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-.app {
-  width: 100%;
-  max-width: 430px;
-  min-height: 100vh;
-  padding: 35px 24px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-h1 {
-  font-size: 32px;
-  letter-spacing: 7px;
-  margin-top: 30px;
-}
-.subtitle { color: #9999b5; }
-.orb {
-  width: 190px;
-  height: 190px;
-  border-radius: 50%;
-  margin: 75px 0 30px;
-  background: radial-gradient(circle at 35% 30%,
-    #e0c7ff, #8862ff 40%, #25105c 75%);
-  box-shadow: 0 0 55px #8755ff88;
-  animation: pulse 3s infinite alternate;
-}
-@keyframes pulse {
-  from { transform: scale(.96); }
-  to { transform: scale(1.04); }
-}
-.status { color: #b9a5ff; margin: 15px; }
-button {
-  border: 1px solid #7354bc;
-  background: #21183d;
-  color: white;
-  padding: 15px 25px;
-  border-radius: 30px;
-  font-size: 16px;
-  margin: 8px;
-}
-.modes { margin-top: 35px; text-align: center; }
-.active { background: #7550d9; }
-footer {
-  margin-top: auto;
-  color: #77778f;
-  font-size: 12px;
-  padding-top: 30px;
-}
+*{box-sizing:border-box}
+body{margin:0;background:#1b1035;color:#f6efff;font:16px/1.5 system-ui,sans-serif}
+main{max-width:430px;margin:auto;padding:20px;text-align:center}
+h1{margin:8px 0 0;font-size:2rem}
+#orb{width:170px;height:170px;margin:24px auto;border:0;border-radius:50%;display:block;background:radial-gradient(circle at 35% 30%,#ffd1e8,#c05cff 55%,#4b1d8f);cursor:pointer}
+.listen #orb{animation:p 1.6s infinite}
+.think #orb{animation:p .6s infinite}
+.speak #orb{animation:p .9s infinite;box-shadow:0 0 60px #ff8fd0}
+@keyframes p{50%{transform:scale(1.08)}}
+button,select,input{font:inherit;border-radius:12px;padding:10px 14px;border:1px solid #7a5cc0;background:#2a1a50;color:inherit}
+#log{text-align:left;margin:16px 0;max-height:40vh;overflow:auto}
+#log p{padding:8px 12px;border-radius:12px;background:#2a1a50}
+#log p.me{background:#4b2a7a}
+.row{display:flex;gap:8px;margin:8px 0}
+.row>*{flex:1;min-width:0}
 </style>
 </head>
 <body>
-<main class="app">
-  <h1>AAIYRA</h1>
-  <p class="subtitle">Your Personal AI Companion</p>
-
-  <div class="orb"></div>
-  <div class="status">Your assistant is waiting...</div>
-
-  <button id="start">Start Conversation</button>
-  <button id="stop">End Conversation</button>
-
-  <div class="modes">
-    <p>Choose Personality</p>
-    <button class="active" data-mode="Normal">Normal</button>
-    <button data-mode="Bro">Bro Mode</button>
-    <button data-mode="Warm">Warm Mode</button>
-    <p id="mode">Current mode: Normal</p>
+<main>
+  <h1>Aaiyra</h1>
+  <div id="status">Start dabao, phir "Hey Aaiyra" bolo</div>
+  <button id="orb" aria-label="Aaiyra se baat karo"></button>
+  <div class="row">
+    <button id="start">Start</button>
+    <button id="stop">Stop</button>
+    <select id="lang" aria-label="Sunne ki bhasha">
+      <option value="hi-IN">Hindi / Hinglish</option>
+      <option value="en-IN">English</option>
+    </select>
   </div>
-
-  <footer>AAIYRA AI · Version 1.0</footer>
+  <div id="log" aria-live="polite"></div>
+  <form class="row" id="form">
+    <input id="text" placeholder="Ya yahan type karo">
+    <button style="flex:0">Bhejo</button>
+  </form>
+  <button id="keyBtn">API key daalo</button>
 </main>
-
 <script>
-let currentMode = "Normal";
+const MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.6-flash"];
+const PERSONA = `Tum Aaiyra ho, ek warm, friendly AI voice assistant (female).
+User jis bhasha mein bole (English, Hindi, Hinglish) usi mein jawab do.
+Hindi ke shabd Devanagari mein likho aur English ke shabd English mein, taaki awaaz sahi nikle.
+Jawab chhote aur baat-cheet jaise rakho (1-3 vakya), bina emoji, markdown ya list ke.
+Agar user kisi role, andaaz ya acting ke liye bole (teacher, dost, funny, filmy, villain), to use poori tarah nibhao jab tak woh band karne ko na kahe.
+Acting mein bhi nuksaan pahunchane wali ya galat cheez mat karo, aur koi sach mein pooche to batao ki tum AI ho.`;
 
-document.querySelectorAll("[data-mode]").forEach(btn => {
-  btn.onclick = () => {
-    currentMode = btn.dataset.mode;
-    document.getElementById("mode").textContent =
-      "Current mode: " + currentMode;
+const WAKE = /(?:hey|hi|hello|he|हे|हेय|हाय)\s*(?:aa?i+y?ra|ayra|aira|eira|ira|आ[यइई]+रा|ऐरा|एरा|आयरा)/i;
+const $ = id => document.getElementById(id);
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec, on = false, busy = false, awakeUntil = 0, history = [];
 
-    document.querySelectorAll("[data-mode]").forEach(b =>
-      b.classList.remove("active")
-    );
-    btn.classList.add("active");
-  };
-});
-
-document.getElementById("start").onclick = () => {
-  document.querySelector(".status").textContent =
-    "Voice connection coming soon...";
+const store = {
+  get(){ try { return localStorage.getItem("gkey") || ""; } catch { return this.k || ""; } },
+  set(v){ this.k = v; try { localStorage.setItem("gkey", v); } catch {} }
 };
 
-document.getElementById("stop").onclick = () => {
-  document.querySelector(".status").textContent =
-    "Conversation ended.";
+function state(cls, msg){ document.body.className = cls; $("status").textContent = msg; }
+function show(text, me){
+  const p = document.createElement("p");
+  if (me) p.className = "me";
+  p.textContent = text;
+  $("log").append(p);
+  $("log").scrollTop = 1e9;
+}
+function idle(){
+  if (!on) return state("", "Band hai. Start dabao");
+  state("listen", Date.now() < awakeUntil ? "Sun rahi hoon..." : '"Hey Aaiyra" bolo');
+}
+
+function listen(){
+  if (!on || busy || rec) return;
+  rec = new SR();
+  rec.lang = $("lang").value;
+  rec.onresult = e => heard(e.results[0][0].transcript.trim());
+  rec.onerror = e => {
+    if (e.error === "not-allowed") { on = false; show("Mic ki permission do, phir Start dabao."); }
+  };
+  rec.onend = () => { rec = null; idle(); setTimeout(listen, 300); };
+  try { rec.start(); idle(); } catch { rec = null; }
+}
+
+function heard(said){
+  const m = said.match(WAKE);
+  if (m) {
+    const rest = said.slice(m.index + m[0].length).trim();
+    awakeUntil = Date.now() + 45000;
+    return rest ? ask(rest) : speak("जी, बोलिए! मैं सुन रही हूँ।");
+  }
+  if (Date.now() < awakeUntil) ask(said);
+}
+
+function speak(text){
+  busy = true;
+  rec?.abort();
+  speechSynthesis.cancel();
+  show(text);
+  state("speak", "Bol rahi hoon (rokne ke liye gola dabao)");
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = /[\u0900-\u097F]/.test(text) ? "hi-IN" : "en-IN";
+  const voices = speechSynthesis.getVoices().filter(v => v.lang.replace("_","-") === u.lang);
+  u.voice = voices.find(v => /female|swara|heera|neerja/i.test(v.name)) || voices[0] || null;
+  u.pitch = 1.15;
+  u.onend = u.onerror = () => {
+    busy = false;
+    if (Date.now() < awakeUntil) awakeUntil = Date.now() + 45000;
+    idle(); listen();
+  };
+  speechSynthesis.speak(u);
+}
+
+async function ask(q){
+  show(q, true);
+  if (/^(bye|stop|बाय|बस|चुप|बस करो|चुप रहो)[\s.!।]*$/i.test(q)) { awakeUntil = 0; return speak("ठीक है, bye! बुलाना हो तो Hey Aaiyra बोलना।"); }
+  if (!store.get()) return speak("पहले नीचे अपनी API key डालो।");
+  busy = true;
+  rec?.abort();
+  state("think", "Soch rahi hoon...");
+  const contents = [...history, { role: "user", parts: [{ text: q }] }];
+  let problem = "";
+  for (const model of MODELS) {
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": store.get() },
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: PERSONA }] }, contents })
+      });
+      const data = await r.json();
+      if (!r.ok) { problem = data.error?.message || r.status; continue; }
+      const answer = (data.candidates?.[0]?.content?.parts || [])
+        .filter(p => !p.thought).map(p => p.text || "").join("").trim();
+      if (!answer) { problem = "Khaali jawab"; continue; }
+      history = [...contents, { role: "model", parts: [{ text: answer }] }].slice(-20);
+      return speak(answer);
+    } catch (e) { problem = e.message; }
+  }
+  show("Error: " + problem);
+  speak("माफ़ करना, अभी connect नहीं हो पाया।");
+}
+
+$("start").onclick = () => {
+  if (!SR) return show("Is browser mein voice nahi chalti. Chrome use karo.");
+  on = true;
+  speak("Hello! मैं Aaiyra हूँ। Hey Aaiyra बोलकर मुझे बुलाओ।");
 };
-</script>
-  
-<div id="wake-area" style="margin:20px;text-align:center;">
-  <button id="wakeBtn"
-    style="padding:15px 25px;border-radius:30px;
-    background:#251747;color:white;border:1px solid #9565ff;
-    font-size:17px;">
-    Enable Hey AAIYRA
-  </button>
-  <p id="wakeStatus" style="color:#b99cff;">
-    Wake word is OFF
-  </p>
-</div>
-
-<script>
-(() => {
-  const SpeechRecognition =
-    window.SpeechRecognition ||
-    window.webkitSpeechRecognition;
-
-  const btn = document.getElementById("wakeBtn");
-  const status = document.getElementById("wakeStatus");
-
-  if (!SpeechRecognition) {
-    status.textContent =
-      "Speech recognition is not supported in this browser.";
-    return;
-  }
-
-  const recognition = new SpeechRecognition();
-  recognition.lang = "en-US";
-  recognition.continuous = true;
-  recognition.interimResults = true;
-
-  let active = false;
-  let lastTrigger = 0;
-
-  recognition.onresult = (event) => {
-    for (let i = event.resultIndex; i < event.results.length; i++) {
-      const words =
-        event.results[i][0].transcript.toLowerCase();
-
-      if (words.includes("hey aaiyra") && Date.now() - lastTrigger > 4000) {
-        lastTrigger = Date.now();
-        speechSynthesis.cancel();
-
-        const reply = new SpeechSynthesisUtterance(
-          "Yes, I'm here. How can I help you?"
-        );
-        reply.lang = "en-US";
-        speechSynthesis.speak(reply);
-        status.textContent = "AAIYRA is responding!";
-      }
-    }
-  };
-
-  recognition.onerror = (event) => {
-    status.textContent = "Microphone: " + event.error;
-  };
-
-  recognition.onend = () => {
-    if (active) {
-      setTimeout(() => {
-        if (active) {
-          try { recognition.start(); } catch (e) {}
-        }
-      }, 500);
-    }
-  };
-
-  btn.onclick = () => {
-    if (!active) {
-      active = true;
-      try {
-        recognition.start();
-        btn.textContent = "Disable Hey AAIYRA";
-        status.textContent = "Listening for Hey AAIYRA...";
-      } catch (e) {
-        active = false;
-        status.textContent = "Please try again.";
-      }
-    } else {
-      active = false;
-      recognition.stop();
-      btn.textContent = "Enable Hey AAIYRA";
-      status.textContent = "Wake word is OFF";
-    }
-  };
-})();
-</script>
-
-<div id="wake-area" style="margin:20px;text-align:center;">
-  <button id="wakeBtn"
-    style="padding:15px 25px;border-radius:30px;
-    background:#251747;color:white;border:1px solid #9565ff;
-    font-size:17px;">
-    Enable Hey AAIYRA
-  </button>
-  <p id="wakeStatus" style="color:#b99cff;">
-    Wake word is OFF
-  </p>
-</div>
-
-<script>
-(() => {
-  const SpeechRecognition =
-    window.SpeechRecognition ||
-    window.webkitSpeechRecognition;
-
-  const btn = document.getElementById("wakeBtn");
-  const status = document.getElementById("wakeStatus");
-
-  if (!SpeechRecognition) {
-    status.textContent =
-      "Speech recognition is not supported in this browser.";
-    return;
-  }
-
-  const recognition = new SpeechRecognition();
-  recognition.lang = "en-US";
-  recognition.continuous = true;
-  recognition.interimResults = true;
-
-  let active = false;
-  let lastTrigger = 0;
-
-  recognition.onresult = (event) => {
-    for (let i = event.resultIndex; i < event.results.length; i++) {
-      const words =
-        event.results[i][0].transcript.toLowerCase();
-
-      if (words.includes("hey aaiyra") && Date.now() - lastTrigger > 4000) {
-        lastTrigger = Date.now();
-        speechSynthesis.cancel();
-
-        const reply = new SpeechSynthesisUtterance(
-          "Yes, I'm here. How can I help you?"
-        );
-        reply.lang = "en-US";
-        speechSynthesis.speak(reply);
-        status.textContent = "AAIYRA is responding!";
-      }
-    }
-  };
-
-  recognition.onerror = (event) => {
-    status.textContent = "Microphone: " + event.error;
-  };
-
-  recognition.onend = () => {
-    if (active) {
-      setTimeout(() => {
-        if (active) {
-          try { recognition.start(); } catch (e) {}
-        }
-      }, 500);
-    }
-  };
-
-  btn.onclick = () => {
-    if (!active) {
-      active = true;
-      try {
-        recognition.start();
-        btn.textContent = "Disable Hey AAIYRA";
-        status.textContent = "Listening for Hey AAIYRA...";
-      } catch (e) {
-        active = false;
-        status.textContent = "Please try again.";
-      }
-    } else {
-      active = false;
-      recognition.stop();
-      btn.textContent = "Enable Hey AAIYRA";
-      status.textContent = "Wake word is OFF";
-    }
-  };
-})();
+$("stop").onclick = () => { on = false; busy = false; awakeUntil = 0; rec?.abort(); speechSynthesis.cancel(); idle(); };
+$("orb").onclick = () => {
+  if (!on) return $("start").click();
+  awakeUntil = Date.now() + 45000;
+  speechSynthesis.cancel();
+  busy = false; idle(); listen();
+};
+$("form").onsubmit = e => {
+  e.preventDefault();
+  const q = $("text").value.trim();
+  if (q && !busy) { $("text").value = ""; ask(q); }
+};
+$("keyBtn").onclick = () => {
+  const k = prompt("Google AI Studio ki Gemini API key paste karo:", store.get());
+  if (k !== null) store.set(k.trim());
+};
 </script>
 </body>
 </html>

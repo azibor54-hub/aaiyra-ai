@@ -176,6 +176,31 @@ $("keyBtn").onclick = () => {
 const oldFetch = window.fetch;
 window.fetch = (url, opt) => oldFetch(url, { ...opt, signal: AbortSignal.timeout(15000) });
 document.querySelector("#form button").style.flex = "none";
-</script>
+</script>MODELS.splice(0, MODELS.length, "gemini-3.5-flash-lite", "gemini-3.8-flash");
+
+listen = () => {
+  if (!on || busy || rec) return;
+  const r = rec = new SR();
+  let text = "", timer;
+  r.lang = $("lang").value;
+  r.continuous = r.interimResults = true;
+  r.onresult = e => {
+    text = [...e.results].map(x => x[0].transcript).join(" ").trim();
+    clearTimeout(timer);
+    timer = setTimeout(() => r.stop(), 1200);
+  };
+  r.onerror = e => { if (e.error === "not-allowed") { on = false; show("Mic ki permission do."); } };
+  r.onend = () => {
+    clearTimeout(timer);
+    rec = null;
+    if (text && on && !busy) heard(text);
+    if (!busy) idle();
+    setTimeout(listen, 300);
+  };
+  try { r.start(); idle(); } catch { rec = null; }
+};
+
+const say = speechSynthesis.speak.bind(speechSynthesis);
+speechSynthesis.speak = u => { u.pitch = 1; u.rate = 1; say(u); };
 </body>
 </html>
